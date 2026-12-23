@@ -1,0 +1,17 @@
+const productFixture = {
+  'id': 12,
+  'title': 'Desk Lamp',
+  'description': 'A lamp with an adjustable shade.',
+  'category': 'home-decoration',
+  'price': 29,
+  'discountPercentage': 10,
+  'rating': 4.5,
+  'stock': 14,
+  'images': ['', ''],
+  'brand': 'Example Brand',
+  'sku': 'EX-LAMP-001',
+  'availabilityStatus': 'In Stock',
+  'shippingInformation': 'Ships in 3 business days',
+  'warrantyInformation': '1 year warranty',
+  'returnPolicy': '30 day return policy',
+};
