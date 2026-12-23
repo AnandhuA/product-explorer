@@ -34,7 +34,7 @@ The repository tests use a mock HTTP client and local fixtures. Widget tests use
 
 ## Architecture
 
-- `lib/product.dart` converts API data into a typed product and keeps catalogue display formatting in one place.
-- `lib/product_repository.dart` requests the complete catalogue from `GET /products?limit=0` using an injectable HTTP client. It decodes UTF-8 JSON and surfaces HTTP, timeout, and parsing failures.
-- `lib/catalogue_screen.dart` renders the catalogue request state and passes the selected product to the detail route. The detail route uses the existing product data.
-- `lib/product_screen.dart` renders the gallery and specifications. `lib/product_widgets.dart` shares image placeholders and rating presentation across the screens.
+- `lib/model/product.dart` converts API data into a typed product and keeps catalogue display formatting in one place.
+- `lib/repository/product_repository.dart` requests the complete catalogue from `GET /products?limit=0` using an injectable HTTP client. It decodes UTF-8 JSON and surfaces HTTP, timeout, and parsing failures.
+- `lib/screens/catalogue_screen.dart` renders the catalogue request state and passes the selected product to the detail route. The detail route uses the existing product data.
+- `lib/screens/product_screen.dart` renders the gallery and specifications. `lib/widgets/product_widgets.dart` shares image placeholders and rating presentation across the screens.

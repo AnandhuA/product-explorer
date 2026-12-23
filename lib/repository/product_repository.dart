@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import 'product.dart';
+import '../model/product.dart';
 
 class ProductRepository {
   const ProductRepository(this.client);

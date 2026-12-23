@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'product.dart';
-import 'product_widgets.dart';
+import '../model/product.dart';
+import '../utils/product_formatters.dart';
+import '../widgets/product_widgets.dart';
 
 class ProductScreen extends StatelessWidget {
   const ProductScreen({super.key, required this.product});
@@ -10,7 +11,9 @@ class ProductScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final colors = theme.colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Product details')),
       body: SafeArea(
@@ -26,8 +29,8 @@ class ProductScreen extends StatelessWidget {
               children: [
                 Text(
                   product.displayCategory,
-                  style: const TextStyle(
-                    color: purple,
+                  style: TextStyle(
+                    color: colors.primary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -50,14 +53,15 @@ class ProductScreen extends StatelessWidget {
                 Text(
                   product.displayPrice,
                   style: textTheme.headlineSmall?.copyWith(
-                    color: purple,
+                    color: colors.primary,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 if (product.discount > 0)
                   Chip(
-                    label: Text('${product.discount.toStringAsFixed(2)}% off'),
-                    backgroundColor: const Color(0xFFE9E2FA),
+                    label: Text(formatProductDiscount(product.discount)),
+                    backgroundColor: colors.secondaryContainer,
+                    labelStyle: TextStyle(color: colors.onSecondaryContainer),
                     side: BorderSide.none,
                     visualDensity: VisualDensity.compact,
                   ),
@@ -74,16 +78,16 @@ class ProductScreen extends StatelessWidget {
             Text(
               product.description,
               style: textTheme.bodyLarge?.copyWith(
-                color: mutedInk,
+                color: colors.onSurfaceVariant,
                 height: 1.45,
               ),
             ),
             const SizedBox(height: 20),
             DecoratedBox(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: colors.surfaceContainerLowest,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFFE6E0F0)),
+                border: Border.all(color: colors.outlineVariant),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -136,7 +140,12 @@ class _DetailRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Text(label, style: const TextStyle(color: mutedInk)),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(

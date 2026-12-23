@@ -1,13 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'product.dart';
+import '../model/product.dart';
 import 'product_screen.dart';
-import 'product_widgets.dart';
+import '../widgets/product_widgets.dart';
 
 class CatalogueScreen extends StatefulWidget {
-  const CatalogueScreen({super.key, required this.loadProducts});
+  const CatalogueScreen({
+    super.key,
+    required this.loadProducts,
+    required this.appearance,
+    required this.onAppearanceChanged,
+  });
 
   final Future<List<Product>> Function() loadProducts;
+  final ThemeMode appearance;
+  final Future<bool> Function(ThemeMode) onAppearanceChanged;
 
   @override
   State<CatalogueScreen> createState() => _CatalogueScreenState();
@@ -31,18 +38,54 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.grid_view_rounded, color: purple),
-            SizedBox(width: 10),
-            Text(
-              'Product Explorer',
-              style: TextStyle(fontWeight: FontWeight.w800),
+            Icon(Icons.grid_view_rounded, color: colors.primary),
+            const SizedBox(width: 10),
+            const Flexible(
+              child: Text(
+                'Product Explorer',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
             ),
           ],
         ),
+        actions: [
+          PopupMenuButton<ThemeMode>(
+            tooltip: 'Appearance',
+            icon: const Icon(Icons.brightness_6_outlined),
+            initialValue: widget.appearance,
+            onSelected: (mode) async {
+              final saved = await widget.onAppearanceChanged(mode);
+              if (!saved && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Could not save appearance')),
+                );
+              }
+            },
+            itemBuilder: (context) => [
+              CheckedPopupMenuItem(
+                value: ThemeMode.system,
+                checked: widget.appearance == ThemeMode.system,
+                child: const Text('System'),
+              ),
+              CheckedPopupMenuItem(
+                value: ThemeMode.light,
+                checked: widget.appearance == ThemeMode.light,
+                child: const Text('Light'),
+              ),
+              CheckedPopupMenuItem(
+                value: ThemeMode.dark,
+                checked: widget.appearance == ThemeMode.dark,
+                child: const Text('Dark'),
+              ),
+            ],
+          ),
+        ],
       ),
       body: SafeArea(
         child: FutureBuilder<List<Product>>(
@@ -81,7 +124,7 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
                     child: Container(
                       padding: const EdgeInsets.all(21),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF2E2051),
+                        color: colors.primaryContainer,
                         borderRadius: BorderRadius.circular(24),
                       ),
                       child: Row(
@@ -96,25 +139,25 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
                                       .textTheme
                                       .headlineSmall
                                       ?.copyWith(
-                                        color: Colors.white,
+                                        color: colors.onPrimaryContainer,
                                         fontWeight: FontWeight.w800,
                                       ),
                                 ),
                                 const SizedBox(height: 5),
                                 Text(
                                   '${products.length} products',
-                                  style: const TextStyle(
-                                    color: Color(0xFFE1D5FA),
+                                  style: TextStyle(
+                                    color: colors.onPrimaryContainer,
                                   ),
                                 ),
                               ],
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const Icon(
+                          Icon(
                             Icons.shopping_bag_outlined,
                             size: 34,
-                            color: Color(0xFFE1D5FA),
+                            color: colors.onPrimaryContainer,
                           ),
                         ],
                       ),
@@ -152,14 +195,15 @@ class _ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
-      color: Colors.white,
+      color: colors.surfaceContainerLowest,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(19),
-        side: const BorderSide(color: Color(0xFFE6E0F0)),
+        side: BorderSide(color: colors.outlineVariant),
       ),
       child: InkWell(
         onTap: () => Navigator.of(context).push(
@@ -191,7 +235,10 @@ class _ProductCard extends StatelessWidget {
                     product.displayCategory,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: mutedInk, fontSize: 12),
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontSize: 12,
+                    ),
                   ),
                   const SizedBox(height: 3),
                   Text(
@@ -211,8 +258,8 @@ class _ProductCard extends StatelessWidget {
                     children: [
                       Text(
                         product.displayPrice,
-                        style: const TextStyle(
-                          color: purple,
+                        style: TextStyle(
+                          color: colors.primary,
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
                         ),
@@ -251,7 +298,7 @@ class _CatalogueMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: purple, size: 44),
+            Icon(icon, color: Theme.of(context).colorScheme.primary, size: 44),
             const SizedBox(height: 16),
             Text(
               title,

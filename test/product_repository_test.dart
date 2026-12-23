@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:product_explorer/product_repository.dart';
+import 'package:product_explorer/repository/product_repository.dart';
 
 import 'product_fixture.dart';
 

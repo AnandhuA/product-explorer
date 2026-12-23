@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:product_explorer/main.dart';
-import 'package:product_explorer/product.dart';
+import 'package:product_explorer/model/product.dart';
 
 import 'product_fixture.dart';
 
