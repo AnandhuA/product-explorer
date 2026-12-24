@@ -33,7 +33,10 @@ class Product {
       stock = json['stock'] as int,
       thumbnail = json['thumbnail'] as String?,
       images = List.unmodifiable(
-        (json['images'] as List? ?? []).cast<String>(),
+        (json['images'] as List? ?? const [])
+            .whereType<String>()
+            .map((url) => url.trim())
+            .where((url) => url.isNotEmpty),
       ),
       brand = json['brand'] as String?,
       sku = json['sku'] as String?,
@@ -41,4 +44,23 @@ class Product {
       shipping = json['shippingInformation'] as String?,
       warranty = json['warrantyInformation'] as String?,
       returns = json['returnPolicy'] as String?;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'description': description,
+    'category': category,
+    'price': price,
+    'discountPercentage': discount,
+    'rating': rating,
+    'stock': stock,
+    'thumbnail': thumbnail,
+    'images': images,
+    'brand': brand,
+    'sku': sku,
+    'availabilityStatus': availability,
+    'shippingInformation': shipping,
+    'warrantyInformation': warranty,
+    'returnPolicy': returns,
+  };
 }

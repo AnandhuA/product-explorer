@@ -7,7 +7,10 @@ const productFixture = {
   'discountPercentage': 10,
   'rating': 4.5,
   'stock': 14,
-  'images': ['', ''],
+  'images': [
+    'https://example.test/lamp-1.png',
+    'https://example.test/lamp-2.png',
+  ],
   'brand': 'Example Brand',
   'sku': 'EX-LAMP-001',
   'availabilityStatus': 'In Stock',

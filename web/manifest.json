@@ -1,11 +1,11 @@
 {
-    "name": "product_explorer",
-    "short_name": "product_explorer",
+    "name": "Product Explorer",
+    "short_name": "Product Explorer",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F5F3F8",
+    "theme_color": "#5A35D6",
+    "description": "Browse, save, and compare products from the DummyJSON catalogue.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:product_explorer/main.dart';
-import 'package:product_explorer/model/product.dart';
+import 'package:product_explorer/models/product.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'product_fixture.dart';
@@ -23,15 +24,8 @@ void main() {
           preferences: prefs,
         ),
       );
-      await tester.pumpAndSettle();
-    }
-
-    Future<void> choose(String mode) async {
-      await tester.tap(find.byTooltip('Appearance'));
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.widgetWithText(CheckedPopupMenuItem<ThemeMode>, mode),
-      );
+      await tester.runAsync(() => GoogleFonts.pendingFonts());
+      await tester.pump();
       await tester.pumpAndSettle();
     }
 
@@ -39,32 +33,47 @@ void main() {
         Theme.of(tester.element(find.text(text))).brightness;
 
     await launch();
-    expect(brightnessAt('Browse products'), Brightness.light);
+    expect(brightnessAt('Explore'), Brightness.light);
     platform.platformBrightnessTestValue = Brightness.dark;
     await tester.pumpAndSettle();
-    expect(brightnessAt('Browse products'), Brightness.dark);
+    expect(brightnessAt('Explore'), Brightness.dark);
 
-    await choose('Light');
-    expect(brightnessAt('Browse products'), Brightness.light);
+    await tester.tap(find.byTooltip('Switch to light mode'));
+    await tester.pumpAndSettle();
+    expect(brightnessAt('Explore'), Brightness.light);
     expect(prefs.getString('appearance'), 'light');
 
-    await choose('Dark');
-    expect(brightnessAt('Browse products'), Brightness.dark);
+    await tester.tap(find.byTooltip('Switch to dark mode'));
+    await tester.pumpAndSettle();
+    expect(brightnessAt('Explore'), Brightness.dark);
     await tester.pumpWidget(const SizedBox.shrink());
     await prefs.reload();
     platform.platformBrightnessTestValue = Brightness.light;
     await launch();
-    expect(brightnessAt('Browse products'), Brightness.dark);
+    expect(brightnessAt('Explore'), Brightness.dark);
 
+    expect(
+      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor ??
+          Theme.of(tester.element(find.text('Explore')))
+              .scaffoldBackgroundColor,
+      Colors.black,
+    );
     await tester.tap(find.text('Desk Lamp'));
     await tester.pumpAndSettle();
-    expect(brightnessAt('Product details'), Brightness.dark);
-    expect(find.text('10.00% off'), findsOneWidget);
+    expect(brightnessAt('Desk Lamp'), Brightness.dark);
+    expect(
+      Theme.of(tester.element(find.text('Desk Lamp'))).scaffoldBackgroundColor,
+      Colors.black,
+    );
+    await tester.tap(find.byTooltip('Switch to light mode'));
+    await tester.pumpAndSettle();
+    expect(brightnessAt('Desk Lamp'), Brightness.light);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await choose('System');
+    await tester.longPress(find.byTooltip('Switch to dark mode'));
+    await tester.pumpAndSettle();
     expect(prefs.getString('appearance'), 'system');
-    expect(brightnessAt('Browse products'), Brightness.light);
+    expect(brightnessAt('Explore'), Brightness.light);
   });
 }

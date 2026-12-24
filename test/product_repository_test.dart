@@ -1,18 +1,18 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
-import 'package:product_explorer/repository/product_repository.dart';
+import 'package:product_explorer/repositories/product_repository.dart';
 
+import 'dio_fixture.dart';
 import 'product_fixture.dart';
 
 void main() {
   test('requests the full catalogue and parses product details', () async {
-    final client = MockClient((request) async {
+    final client = mockDio((request) async {
       expect(request.method, 'GET');
-      expect(request.url, Uri.parse('https://dummyjson.com/products?limit=0'));
-      return http.Response(
+      expect(request.uri, Uri.parse('https://dummyjson.com/products?limit=0'));
+      return ResponseBody.fromString(
         jsonEncode({
           'products': [productFixture],
         }),
@@ -38,16 +38,16 @@ void main() {
       final minimal = Map<String, dynamic>.of(productFixture)
         ..remove('brand')
         ..remove('images');
-      final client = MockClient((_) async {
-        return http.Response(
+      final client = mockDio((_) async {
+        return ResponseBody.fromString(
           jsonEncode({
             'products': [minimal],
           }),
           200,
         );
       });
-      final empty = MockClient(
-        (_) async => http.Response('{"products":[]}', 200),
+      final empty = mockDio(
+        (_) async => ResponseBody.fromString('{"products":[]}', 200),
       );
       addTearDown(client.close);
       addTearDown(empty.close);
@@ -60,20 +60,72 @@ void main() {
   );
 
   test('surfaces HTTP failures and invalid responses', () async {
-    final unavailable = MockClient(
-      (_) async => http.Response('Unavailable', 503),
+    final unavailable = mockDio(
+      (_) async => ResponseBody.fromString('Unavailable', 503),
     );
-    final invalid = MockClient((_) async => http.Response('not JSON', 200));
+    final invalid = mockDio(
+      (_) async => ResponseBody.fromString('not JSON', 200),
+    );
     addTearDown(unavailable.close);
     addTearDown(invalid.close);
 
     await expectLater(
       ProductRepository(unavailable).fetchProducts(),
-      throwsA(isA<http.ClientException>()),
+      throwsA(isA<DioException>()),
     );
     await expectLater(
       ProductRepository(invalid).fetchProducts(),
       throwsFormatException,
     );
+  });
+
+  test('rejects malformed catalogue rows and duplicate IDs', () async {
+    final invalidBodies = [
+      {'products': null},
+      {
+        'products': [null],
+      },
+      {
+        'products': [
+          {...productFixture, 'price': 'invalid'},
+        ],
+      },
+      {
+        'products': [productFixture, productFixture],
+      },
+    ];
+
+    for (final body in invalidBodies) {
+      final client = mockDio(
+        (_) async => ResponseBody.fromString(jsonEncode(body), 200),
+      );
+      try {
+        await expectLater(
+          ProductRepository(client).fetchProducts(),
+          throwsFormatException,
+        );
+      } finally {
+        client.close();
+      }
+    }
+  });
+
+  test('filters blank and non-string gallery entries', () async {
+    final client = mockDio(
+      (_) async => ResponseBody.fromString(
+        jsonEncode({
+          'products': [
+            {
+              ...productFixture,
+              'images': ['', null, '  https://example.test/image.png  '],
+            },
+          ],
+        }),
+        200,
+      ),
+    );
+    addTearDown(client.close);
+    final product = (await ProductRepository(client).fetchProducts()).single;
+    expect(product.images, ['https://example.test/image.png']);
   });
 }

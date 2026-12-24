@@ -1,4 +1,7 @@
-String formatProductPrice(double price) => '\$${price.toStringAsFixed(2)}';
+import 'app_strings.dart';
+
+String formatProductPrice(double price) =>
+    AppStrings.price(price.toStringAsFixed(2));
 
 String formatProductCategory(String category) => category
     .split('-')
@@ -7,6 +10,6 @@ String formatProductCategory(String category) => category
     .join(' ');
 
 String formatProductDiscount(double discount) =>
-    '${discount.toStringAsFixed(2)}% off';
+    AppStrings.discount(discount.toStringAsFixed(2));
 
 String formatProductRating(double rating) => rating.toStringAsFixed(1);
