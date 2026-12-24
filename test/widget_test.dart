@@ -165,6 +165,50 @@ void main() {
     expect(attempts, 4);
   });
 
+  testWidgets(
+    'pulls to refresh a short catalogue and keeps products on failure',
+    (tester) async {
+      final refresh = Completer<List<Product>>();
+      final failedRefresh = Completer<List<Product>>();
+      var requests = 0;
+      await tester.pumpWidget(
+        ProductExplorer(
+          loadProducts: () async => switch (++requests) {
+            1 => [Product.fromJson(productFixture)],
+            2 => refresh.future,
+            _ => failedRefresh.future,
+          },
+        ),
+      );
+      await tester.runAsync(() => GoogleFonts.pendingFonts());
+      await tester.pumpAndSettle();
+
+      Future<void> pull() async {
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, 350));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+
+      await pull();
+      expect(requests, 2);
+      expect(find.text('Desk Lamp'), findsOneWidget);
+      expect(find.byType(CatalogueSkeletonTile), findsNothing);
+      refresh.complete([
+        Product.fromJson({...productFixture, 'title': 'New Lamp'}),
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.text('New Lamp'), findsOneWidget);
+
+      await pull();
+      expect(requests, 3);
+      failedRefresh.completeError(StateError('Offline'));
+      await tester.pumpAndSettle();
+      expect(find.text('New Lamp'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('uses static placeholders when reduced motion is enabled', (
     tester,
   ) async {

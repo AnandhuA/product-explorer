@@ -93,13 +93,13 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
     }
   }
 
-  void _retry() {
+  Future<void> _refresh() async {
     if (_loading) return;
     setState(() {
       _loading = true;
       _loadFailed = false;
     });
-    unawaited(_load());
+    await _load();
   }
 
   @override
@@ -130,52 +130,56 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
           product.title.toLowerCase().contains(_query);
     }).toList();
 
-    return CustomScrollView(
-      key: const PageStorageKey(AppConstants.catalogueStorageKey),
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      slivers: [
-        _header(products, catalogueLoaded: catalogue != null),
-        if (catalogue != null && !showLoading && (_loading || _loadFailed))
-          _savedCatalogueStatus(refreshing: _loading),
-        if (showLoading)
-          SliverPadding(
-            padding: const EdgeInsets.only(top: AppSizes.pageInset),
-            sliver: CatalogueShimmer(
-              builder: (context, animation) => _grid(
-                itemCount: AppSizes.catalogueSkeletonCount,
-                itemBuilder: (context, index) => CatalogueSkeletonTile(
-                  animation: animation,
-                  announceLoading: index == 0,
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: CustomScrollView(
+        key: const PageStorageKey(AppConstants.catalogueStorageKey),
+        physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          _header(products, catalogueLoaded: catalogue != null),
+          if (catalogue != null && !showLoading && (_loading || _loadFailed))
+            _savedCatalogueStatus(refreshing: _loading),
+          if (showLoading)
+            SliverPadding(
+              padding: const EdgeInsets.only(top: AppSizes.pageInset),
+              sliver: CatalogueShimmer(
+                builder: (context, animation) => _grid(
+                  itemCount: AppSizes.catalogueSkeletonCount,
+                  itemBuilder: (context, index) => CatalogueSkeletonTile(
+                    animation: animation,
+                    announceLoading: index == 0,
+                  ),
                 ),
               ),
-            ),
-          )
-        else if (_loadFailed && catalogue == null)
-          _message(
-            AppStrings.couldNotLoadProducts,
-            AppStrings.connectionRetry,
-            onAction: _retry,
-          )
-        else if (products.isEmpty)
-          _message(
-            AppStrings.noProducts,
-            AppStrings.checkForNewProducts,
-            onAction: _loading || _loadFailed ? null : _retry,
-          )
-        else ...[
-          _searchField(),
-          _filters(categories),
-          if (matches.isEmpty)
-            _message(
-              AppStrings.noMatches,
-              AppStrings.adjustSearch,
-              onAction: _clearFilters,
-              actionLabel: AppStrings.clearFilters,
             )
-          else
-            _productGrid(matches, products),
+          else if (_loadFailed && catalogue == null)
+            _message(
+              AppStrings.couldNotLoadProducts,
+              AppStrings.connectionRetry,
+              onAction: _refresh,
+            )
+          else if (products.isEmpty)
+            _message(
+              AppStrings.noProducts,
+              AppStrings.checkForNewProducts,
+              onAction: _loading || _loadFailed ? null : _refresh,
+            )
+          else ...[
+            _searchField(),
+            _filters(categories),
+            if (matches.isEmpty)
+              _message(
+                AppStrings.noMatches,
+                AppStrings.adjustSearch,
+                onAction: _clearFilters,
+                actionLabel: AppStrings.clearFilters,
+              )
+            else
+              _productGrid(matches, products),
+          ],
         ],
-      ],
+      ),
     );
   }
 
@@ -197,7 +201,7 @@ class _CatalogueScreenState extends State<CatalogueScreen> {
             ),
             if (!refreshing)
               TextButton(
-                onPressed: _retry,
+                onPressed: _refresh,
                 child: const Text(AppStrings.retry),
               ),
           ],

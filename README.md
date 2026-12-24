@@ -1,18 +1,20 @@
 # Product Explorer
 
-Product Explorer is a Flutter app for browsing the [DummyJSON products catalogue](https://dummyjson.com/docs/products). Search and filter products, view details and images, and save favourites or bag quantities on this device.
+Product Explorer is a Flutter app for browsing the [DummyJSON product catalogue](https://dummyjson.com/docs/products). It saves the last successful catalogue and downloads product photos in the background so you can keep browsing offline.
 
-## Screenshots
+## Features
 
-| Product listing | Product details |
-| --- | --- |
-| ![Product listing](screenshots/catalogue.png) | ![Product details](screenshots/details.png) |
+- **Browse and search.** Find products by title, filter by category or favourites, and pull down to refresh the catalogue.
+- **Product details.** Swipe through gallery photos and view pricing, ratings, stock, and specifications.
+- **Bag and favourites.** Save favourites, manage bag quantities, and reopen the bag directly from a product already in it. Both lists persist locally.
+- **Loading and recovery.** The catalogue uses a shimmer skeleton with a static fallback for reduced motion. Failed requests offer a retry.
+- **Appearance.** Browse and Product Details share light, dark, and system appearance settings. Your selection persists between launches.
 
-The screenshots show an earlier layout at a 412 × 860 mobile viewport.
+## Getting started
 
-## Run locally
+Use Flutter 3.50.1 or a compatible newer release with Dart 3.14 or later in the Dart 3 series. Install the tooling for your target platform. Android development requires the Android SDK and a compatible JDK. Apple targets require macOS and Xcode.
 
-Use Flutter 3.50.1 with Dart 3.14, or a compatible newer version. For Android, install the Android SDK and a supported JDK, and connect a device or start an emulator. For iOS, use macOS with Xcode and an iOS simulator. The first catalogue load needs an internet connection. Later launches can show the last catalogue saved in Hive while the app checks for updates.
+From the project root:
 
 ```sh
 flutter doctor
@@ -21,30 +23,47 @@ flutter devices
 flutter run -d <device-id>
 ```
 
-Build a debug Android APK with `flutter build apk --debug`. The output is under `build/app/outputs/flutter-apk/`.
+The app uses DummyJSON’s public `GET /products?limit=0` endpoint. No API key is required.
 
-## Offline browsing
+## Offline behaviour
 
-After a successful catalogue load, Product Explorer saves the catalogue in Hive and downloads thumbnails and gallery photos in the background using Dio. Browse and Product Details can use saved data and photos offline. Cached Network Image handles online image rendering. Hive supplies previously downloaded photos offline, including on web. If a photo cannot be loaded, its placeholder stays visible. A later successful refresh retries missing downloads while reusing photos already on the device.
+The first load needs a connection. After a successful response, the app writes the catalogue to Hive and downloads thumbnails and gallery photos in the background. Previously saved catalogue data is shown immediately on later launches while the app checks for updates.
 
-## Tests
+| Situation | What the app shows |
+| --- | --- |
+| A refresh succeeds | Browse updates to the new catalogue and the app downloads missing photos. |
+| A refresh fails with a saved catalogue | Saved products stay visible, with a **Retry** action. |
+| The first load fails before anything has been saved | The catalogue error screen offers **Retry**. |
+| A photo is unavailable offline | The app shows a placeholder. A later successful refresh retries missing downloads. |
+
+Hive supplies previously downloaded photos offline, including on web. Cached Network Image handles online image rendering. Bag quantities, favourites, and appearance settings are stored separately in SharedPreferences.
+
+## Architecture
+
+| Path | Responsibility |
+| --- | --- |
+| [lib/main.dart](lib/main.dart) | App initialization, dependency wiring, and appearance configuration |
+| [lib/models/](lib/models/) | Product data and JSON serialization |
+| [lib/repositories/](lib/repositories/) | Dio requests, catalogue validation, Hive storage, photo downloads, and preference writes |
+| [lib/notifiers/](lib/notifiers/) | Shared bag and favourites state using Flutter’s `ChangeNotifier` |
+| [lib/screens/](lib/screens/) and [lib/widgets/](lib/widgets/) | Catalogue, product details, bag, navigation, and reusable UI components |
+| [lib/theme/](lib/theme/) and [lib/utils/](lib/utils/) | Colour palettes, typography, shared dimensions, UI strings, and formatters |
+
+## Development checks
 
 ```sh
 flutter analyze
 flutter test
 ```
 
-Repository tests use a mock HTTP client. Widget tests inject catalogue data and cover loading, retry, navigation, gallery transitions, narrow screens with enlarged text, and restoration of bag, favourites, and appearance. Preference tests cover write ordering and plugin failure.
+Tests use Dio fixtures, injected catalogue data, and temporary Hive databases. They cover response validation, offline recovery, photo download notifications, pull-to-refresh, and restoration of bag, favourites, and appearance settings.
 
-## Architecture
+## Build
 
-- `lib/main.dart` initializes preferences, owns the HTTP client, and configures the app theme.
-- `lib/models/` defines the product data returned by the catalogue.
-- `lib/repositories/` handles Dio requests, response validation, Hive storage, and ordered preference writes.
-- `lib/notifiers/` holds the shared bag and favourites in Flutter's `ChangeNotifier`. Existing preference keys retain saved data across updates.
-- `lib/screens/` and `lib/widgets/` handle presentation, navigation, the product gallery, and the bag sheet.
-- `lib/theme/` owns the light and dark palettes. `lib/utils/` contains shared sizes, strings, constants, and formatters.
+| Target | Command | Output |
+| --- | --- | --- |
+| Android debug | `flutter build apk --debug` | `build/app/outputs/flutter-apk/app-debug.apk` |
+| Web | `flutter build web` | `build/web/` |
+| Windows release | `flutter build windows --release` | `build/windows/x64/runner/Release/` |
 
-## Release setup
-
-The Android release Gradle configuration uses debug signing for local development. Configure your own app identifiers and release signing before distribution. Use macOS with Xcode to build and test the Apple targets.
+Before distributing a release, configure your production app identifiers and signing. The Android release configuration currently uses debug signing.
